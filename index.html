@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <title>全功能复杂GGB示例</title>
+    <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js"></script>
+</head>
+
+<body>
+    <button onclick="generateExample1()">示例1：基础滑块+二次函数</button>
+    <button onclick="generateExample2()">示例2：函数+交点+点</button>
+    <button onclick="generateExample3()">示例3：多边形+角度+文本</button>
+    <button onclick="generateExample4()">示例4：全功能复杂综合示例</button>
+    <hr>
+    <h3>图片识别生成GGB</h3>
+    <input type="file" id="imageUpload" accept="image/*" />
+    <button onclick="processImageAndGenerateGGB()">上传图片并生成GGB</button>
+    <div id="status" style="margin-top: 10px; color: #333;"></div>
+
+    <script>
+        const SILICON_FLOW_API_KEY = "sk-iysspznbiomjccbkyrkzjcnorqyvuazhldmykzxzqrlcmrtl";
+        const SILICON_FLOW_API_URL = "https://api.siliconflow.cn/v1/chat/completions";
+
+        function start() {
+            return `<?xml version="1.0" encoding="utf-8"?>
+<geogebra format="5.0" version="5.4.913.0" app="suite" subApp="graphing" platform="w" id="55b7d134-fd8b-4a04-8786-0851df92d1c8" xsi:noNamespaceSchemaLocation="https://www.geogebra.org/apps/xsd/ggb.xsd" xmlns="" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+<gui>
+	<window width="2000" height="962"/>
+	<perspectives>
+<perspective id="tmp">
+	<panes><pane location="" divider="0.19" orientation="1"/></panes>
+	<views>
+	<view id="1" visible="true" inframe="false" stylebar="false" location="1" size="1604"/>
+	<view id="2" visible="true" inframe="false" stylebar="false" location="3" size="380" tab="ALGEBRA"/>
+</views>
+	<toolbar show="true" items="0 77 73 62 | 1 501 67 , 5 19 , 72 75 76 | 2 15 45 , 18 65 , 7 37 | 4 3 8 9 , 13 44 , 58 , 47 | 16 51 64 , 70 | 10 34 53 11 , 24  20 22 , 21 23 | 55 56 57 , 12 | 36 46 , 38 49  50 , 71  14  68 | 30 29 54 32 31 33 | 25 17 26 60 52 61 | 40 41 42 , 27 28 35 , 6" position="1" help="false"/>
+	<input show="true" cmd="true" top="algebra"/>
+</perspective>
+</perspectives>
+	<labelingStyle val="1"/>
+	<font size="16"/>
+</gui>
+<euclidianView>
+	<viewNumber viewNo="1"/>
+	<size width="1604" height="961"/>
+	<coordSystem xZero="602.5794444972396" yZero="482.9649908431338" scale="71.002533057218" yscale="71.00253305721792"/>
+	<evSettings axes="true" grid="true" gridIsBold="false" pointCapturing="3" rightAngleStyle="1" checkboxSize="26" gridType="3"/>
+	<bgColor r="255" g="255" b="255"/>
+	<axesColor r="28" g="28" b="31"/>
+	<gridColor r="180" g="179" b="186"/>
+	<lineStyle axes="1" grid="0"/>
+	<axis id="0" show="true" label="" unitLabel="" tickStyle="1" showNumbers="true"/>
+	<axis id="1" show="true" label="" unitLabel="" tickStyle="1" showNumbers="true"/>
+</euclidianView>
+<algebraView><mode val="3"/></algebraView>
+<kernel>
+	<continuous val="false"/>
+	<usePathAndRegionParameters val="true"/>
+	<decimals val="13"/>
+	<angleUnit val="degree"/>
+	<algebraStyle val="3" spreadsheet="0"/>
+	<coordStyle val="0"/>
+</kernel>
+<tableview min="0" max="0" step="0"/>
+<scripting blocked="false" disabled="false"/>
+<construction title="全功能复杂示例" author="" date="">`;
+        }
+
+        function end() {
+            return `</construction>
+</geogebra>`;
+        }
+
+        function slider(label = "a", val = 1, min = -5, max = 5, x = 54, y = 98) {
+            return `<element type="numeric" label="${label}">
+	<value val="${val}"/>
+	<slider min="${min}" max="${max}" absoluteScreenLocation="true" width="200" x="${x}" y="${y}" fixed="false" horizontal="true" showAlgebra="true"/>
+	<lineStyle thickness="10" type="0" typeHidden="1"/>
+	<show object="true" label="true"/>
+	<objColor r="0" g="0" b="0" alpha="0.1"/>
+	<layer val="0"/>
+	<labelMode val="1"/>
+	<animation type="0" playing="false"/>
+</element>`;
+        }
+
+        function expr(label, exp, type) {
+            return `<expression label="${label}" exp="${exp}" type="${type}"/>`;
+        }
+
+        function conic(label, r = 0, g = 103, b = 88) {
+            return `<element type="conic" label="${label}">
+	<show object="true" label="true"/>
+	<objColor r="${r}" g="${g}" b="${b}" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<fixed val="true"/>
+	<lineStyle thickness="5" type="0" typeHidden="1" opacity="204"/>
+	<eqnStyle style="user"/>
+</element>`;
+        }
+
+        function func(label, r = 101, g = 87, b = 210) {
+            return `<element type="function" label="${label}">
+	<show object="true" label="true" ev="4"/>
+	<objColor r="${r}" g="${g}" b="${b}" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<fixed val="true"/>
+	<lineStyle thickness="5" type="0" typeHidden="1" opacity="204"/>
+</element>`;
+        }
+
+        function point(label, x, y, r = 110, g = 109, b = 115) {
+            return `<element type="point" label="${label}">
+	<show object="true" label="true"/>
+	<objColor r="${r}" g="${g}" b="${b}" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<pointSize val="5"/>
+	<pointStyle val="0"/>
+	<coords x="${x}" y="${y}" z="1"/>
+</element>`;
+        }
+
+        function intersect(a0, a1, a2, output) {
+            return `<command name="Intersect">
+	<input a0="${a0}" a1="${a1}" a2="${a2}"/>
+	<output a0="${output}"/>
+</command>`;
+        }
+
+        function vertex(a0, outputs) {
+            const outputArr = outputs.split(',').map((item, idx) => `a${idx}="${item.trim()}"`).join(' ');
+            return `<command name="Vertex">
+	<input a0="${a0}"/>
+	<output ${outputArr}/>
+</command>`;
+        }
+
+        function midpoint(a0, a1, output) {
+            return `<command name="Midpoint">
+	<input a0="${a0}" a1="${a1}"/>
+	<output a0="${output}"/>
+</command>`;
+        }
+
+        function line(a0, a1, output) {
+            return `<command name="Line">
+	<input a0="${a0}" a1="${a1}"/>
+	<output a0="${output}"/>
+</command>`;
+        }
+
+        function line_elem(label, r = 0, g = 0, b = 0) {
+            return `<element type="line" label="${label}">
+	<show object="true" label="true"/>
+	<objColor r="${r}" g="${g}" b="${b}" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<lineStyle thickness="5" type="0" typeHidden="1" opacity="178"/>
+	<eqnStyle style="implicit"/>
+</element>`;
+        }
+
+        function ray(a0, a1, output) {
+            return `<command name="Ray">
+	<input a0="${a0}" a1="${a1}"/>
+	<output a0="${output}"/>
+</command>`;
+        }
+
+        function ray_elem(label, r = 0, g = 0, b = 0) {
+            return `<element type="ray" label="${label}">
+	<show object="true" label="true"/>
+	<objColor r="${r}" g="${g}" b="${b}" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<lineStyle thickness="5" type="0" typeHidden="1" opacity="178"/>
+	<eqnStyle style="implicit"/>
+</element>`;
+        }
+
+        function vector(a0, a1, output) {
+            return `<command name="Vector">
+	<input a0="${a0}" a1="${a1}"/>
+	<output a0="${output}"/>
+</command>`;
+        }
+
+        function vector_elem(label, r = 0, g = 0, b = 0) {
+            return `<element type="vector" label="${label}">
+	<show object="true" label="true"/>
+	<objColor r="${r}" g="${g}" b="${b}" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<lineStyle thickness="5" type="0" typeHidden="1" opacity="178"/>
+</element>`;
+        }
+
+        function perp(a0, a1, output) {
+            return `<command name="OrthogonalLine">
+	<input a0="${a0}" a1="${a1}"/>
+	<output a0="${output}"/>
+</command>`;
+        }
+
+        function perp_elem(label, r = 255, g = 0, b = 0) {
+            return `<element type="line" label="${label}">
+	<show object="true" label="true"/>
+	<objColor r="${r}" g="${g}" b="${b}" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<lineStyle thickness="5" type="2" typeHidden="1" opacity="178"/>
+	<eqnStyle style="implicit"/>
+</element>`;
+        }
+
+        function midline(a0, output) {
+            return `<command name="LineBisector">
+	<input a0="${a0}"/>
+	<output a0="${output}"/>
+</command>`;
+        }
+
+        function midline_elem(label, r = 0, g = 255, b = 0) {
+            return `<element type="line" label="${label}">
+	<show object="true" label="true"/>
+	<objColor r="${r}" g="${g}" b="${b}" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<lineStyle thickness="5" type="3" typeHidden="1" opacity="178"/>
+	<eqnStyle style="implicit"/>
+</element>`;
+        }
+
+        function anglebisector(a0, a1, a2, output) {
+            return `<command name="AngularBisector">
+	<input a0="${a0}" a1="${a1}" a2="${a2}"/>
+	<output a0="${output}"/>
+</command>`;
+        }
+
+        function anglebisector_elem(label, r = 255, g = 165, b = 0) {
+            return `<element type="line" label="${label}">
+	<show object="true" label="true"/>
+	<objColor r="${r}" g="${g}" b="${b}" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<lineStyle thickness="5" type="1" typeHidden="1" opacity="178"/>
+	<eqnStyle style="implicit"/>
+</element>`;
+        }
+
+        function tangent(a0, a1, output) {
+            return `<command name="Tangent">
+	<input a0="${a0}" a1="${a1}"/>
+	<output a0="${output}"/>
+</command>`;
+        }
+
+        function tangent_elem(label, r = 128, g = 0, b = 128) {
+            return `<element type="line" label="${label}">
+	<show object="true" label="true"/>
+	<objColor r="${r}" g="${g}" b="${b}" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<lineStyle thickness="5" type="0" typeHidden="1" opacity="178"/>
+	<eqnStyle style="implicit"/>
+</element>`;
+        }
+
+        function circle(a0, a1, output) {
+            return `<command name="Circle">
+	<input a0="${a0}" a1="${a1}"/>
+	<output a0="${output}"/>
+</command>`;
+        }
+
+        function circle_elem(label, r = 0, g = 0, b = 0) {
+            return `<element type="conic" label="${label}">
+	<show object="true" label="true"/>
+	<objColor r="${r}" g="${g}" b="${b}" alpha="0"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+	<lineStyle thickness="5" type="0" typeHidden="1" opacity="178"/>
+	<eqnStyle style="specific"/>
+</element>`;
+        }
+
+        function polygon_cmd(inputs, output) {
+            const inputArr = inputs.split(',').map((item, idx) => `a${idx}="${item.trim()}"`).join(' ');
+            return `<command name="Polygon">
+	<input ${inputArr}/>
+	<output a0="${output}"/>
+</command>`;
+        }
+
+        function polygon(label, r = 21, g = 101, b = 192, alpha = 0.1) {
+            return `<element type="polygon" label="${label}">
+	<lineStyle thickness="5" type="0" typeHidden="1" opacity="204"/>
+	<show object="true" label="false"/>
+	<objColor r="${r}" g="${g}" b="${b}" alpha="${alpha}"/>
+	<layer val="0"/>
+	<labelMode val="0"/>
+</element>`;
+        }
+
+        function angle_cmd(a0, a1, a2, output) {
+            return `<command name="Angle">
+	<input a0="${a0}" a1="${a1}" a2="${a2}"/>
+	<output a0="${output}"/>
+</command>`;
+        }
+
+        function angle(label, value = 60, arcSize = 20) {
+            return `<element type="angle" label="${label}">
+	<angleStyle val="0"/>
+	<value val="${value}"/>
+	<lineStyle thickness="5" type="0" typeHidden="2" opacity="153"/>
+	<arcSize val="${arcSize}"/>
+	<show object="true" label="true"/>
+	<objColor r="0" g="0" b="0" alpha="0.1"/>
+	<layer val="0"/>
+	<labelMode val="1"/>
+</element>`;
+        }
+
+        async function generateAndDownloadGGB(xmlStr, fileName) {
+            const zip = new JSZip();
+            zip.file('geogebra.xml', xmlStr, { compression: 'DEFLATE', compressionOptions: { level: 9 } });
+            const content = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 9 } });
+            saveAs(content, `${fileName}.ggb`);
+        }
+
+        function fileToBase64(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result.split(',')[1]);
+                reader.onerror = (error) => reject(error);
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function callPaddleOCR(imageBase64) {
+            updateStatus("正在调用OCR识别图片...");
+            const requestBody = {
+                model: "PaddlePaddle/PaddleOCR-VL-1.5",
+                messages: [
+                    {
+                        role: "user",
+                        content: [
+                            {
+                                type: "image_url",
+                                image_url: {
+                                    url: `data:image/jpeg;base64,${imageBase64}`
+                                }
+                            },
+                            {
+                                type: "text",
+                                text: "识别这张图片中的数学题目内容，输出完整的题目文本，不要多余解释"
+                            }
+                        ]
+                    }
+                ],
+                temperature: 0.1,
+                max_tokens: 2048
+            };
+
+            const response = await fetch(SILICON_FLOW_API_URL, {
+                method: "POST",
+                headers: {
+                    "Authorization": `Bearer ${SILICON_FLOW_API_KEY}`,
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(requestBody)
+            });
+
+            if (!response.ok) {
+                throw new Error(`OCR API请求失败: ${response.status} ${response.statusText}`);
+            }
+
+            const result = await response.json();
+            return result.choices[0].message.content.trim();
+        }
+
+        async function callQwenLLM(questionText) {
+            updateStatus("正在调用大模型生成GGB代码...");
+            const prompt = `
+# GeoGebra XML代码生成任务
+
+## 题目：
+${questionText}
+
+## 任务：
+生成可以直接执行的JavaScript函数调用序列，用于构建题目描述的几何图形。
+
+## 可用函数列表（必须严格按格式调用）：
+1. 基础结构：
+   - start() - 开始
+   - end() - 结束
+
+2. 点定义：
+   - point('标签', x, y, r, g, b)  // x,y必须是数字，r,g,b可选(默认110,109,115)
+   
+3. 滑块定义：
+   - slider('标签', 初始值, 最小值, 最大值, x=54, y=98)
+
+4. 圆定义（必须成对使用）：
+   - circle('圆心标签', 半径数字, '圆标签')
+   - circle_elem('圆标签', r=0, g=0, b=0)
+
+5. 直线定义（必须成对使用）：
+   - line('点1', '点2', '线标签')
+   - line_elem('线标签', r=0, g=0, b=0)
+
+6. 交点定义：
+   - intersect('图形1', '图形2', 交点索引, '交点标签')  // 索引从1开始
+
+7. 表达式点：
+   - expr('标签', '表达式', 'point')  // 用于参数化点
+
+## 关键规则：
+1. 执行顺序：先定义点 → 再定义滑块 → 再创建几何对象 → 最后end()
+2. 所有点的x,y必须是纯数字（如0, 4），不能是表达式
+3. 圆的圆心必须先通过point定义
+4. 所有标签用单引号包裹
+5. 每个point函数必须提供完整参数，如：point('A',0,0,110,109,115)
+
+## 针对当前题目的构建步骤：
+1. 定义正方形ABCD：A(0,0), B(4,0), C(4,4), D(0,4)
+2. 定义CD中点作为圆心：MidCD(2,4)
+3. 定义圆O：以MidCD为圆心，半径2（因为CD长度为4，半径是2）
+4. 定义参数t：slider('t',0,0,6.28)  // 约等于2π
+5. 定义圆上动点P：expr('P','(2+2*cos(t),4+2*sin(t))','point')
+6. 定义直线AP和BP
+7. 求AP、BP与圆的交点M、N
+8. 定义直线DM、CN、AB
+
+## 正确示例代码（单行，直接可以执行）：
+"start()+point('A',0,0,110,109,115)+point('B',4,0,110,109,115)+point('C',4,4,110,109,115)+point('D',0,4,110,109,115)+point('MidCD',2,4,110,109,115)+slider('t',0,0,6.28)+circle('MidCD',2,'CircleO')+circle_elem('CircleO')+expr('P','(2+2*cos(t),4+2*sin(t))','point')+line('A','P','AP')+line_elem('AP')+line('B','P','BP')+line_elem('BP')+intersect('AP','CircleO',1,'M')+intersect('BP','CircleO',1,'N')+line('D','M','DM')+line_elem('DM')+line('C','N','CN')+line_elem('CN')+line('A','B','AB')+line_elem('AB')+end()"
+
+## 注意：
+1. 必须返回单行代码，不要有多行和字符串拼接符（+）
+2. 不要添加任何解释或注释
+3. 确保所有函数调用正确
+4. 如果题目中有不确定的地方，按合理的几何关系构建
+
+现在，请生成代码：
+`.trim();
+
+            const requestBody = {
+                model: "deepseek-ai/DeepSeek-R1-Distill-Qwen-7B",
+                messages: [
+                    {
+                        role: "system",
+                        content: "你是一个精确的代码生成器，只返回单行代码，不添加任何解释。"
+                    },
+                    {
+                        role: "user",
+                        content: prompt
+                    }
+                ],
+                temperature: 0.1,
+                max_tokens: 4096
+            };
+
+            const response = await fetch(SILICON_FLOW_API_URL, {
+                method: "POST",
+                headers: {
+                    "Authorization": `Bearer ${SILICON_FLOW_API_KEY}`,
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(requestBody)
+            });
+
+            if (!response.ok) {
+                throw new Error(`LLM API请求失败: ${response.status} ${response.statusText}`);
+            }
+
+            const result = await response.json();
+            //由于ai有深度思考能力，result只有</think>后面的内容是有效结果
+            result.choices[0].message.content = result.choices[0].message.content.split('</think>').pop();
+            return result.choices[0].message.content.trim();
+        }
+        function updateStatus(text) {
+            document.getElementById("status").textContent = text;
+        }
+
+        function validateCode(code) {
+            console.log("开始验证代码...");
+
+            if (!code.includes('start()')) {
+                throw new Error("代码缺少start()函数");
+            }
+            if (!code.includes('end()')) {
+                throw new Error("代码缺少end()函数");
+            }
+
+            const functionCalls = code.match(/\w+\([^)]*\)/g) || [];
+            console.log("找到的函数调用：", functionCalls.length);
+
+            for (const funcCall of functionCalls) {
+                const match = funcCall.match(/(\w+)\(([^)]*)\)/);
+                if (match) {
+                    const funcName = match[1];
+                    const args = match[2];
+
+                    if (funcName === 'point') {
+                        const argList = args.split(',');
+                        if (argList.length < 3) {
+                            throw new Error(`point函数参数不足：${funcCall}`);
+                        }
+
+                        const x = argList[1].trim();
+                        const y = argList[2].trim();
+                        if (isNaN(parseFloat(x)) || isNaN(parseFloat(y))) {
+                            throw new Error(`point函数的x,y必须是数字：${funcCall}`);
+                        }
+                    }
+
+                    if (funcName === 'circle') {
+                        const argList = args.split(',');
+                        if (argList.length !== 3) {
+                            throw new Error(`circle函数必须有3个参数：${funcCall}`);
+                        }
+
+                        const radius = argList[1].trim();
+                        if (isNaN(parseFloat(radius))) {
+                            throw new Error(`circle函数的半径必须是数字：${funcCall}`);
+                        }
+                    }
+                }
+            }
+
+            console.log("代码验证通过");
+        }
+
+        async function processImageAndGenerateGGB() {
+            const fileInput = document.getElementById("imageUpload");
+            const file = fileInput.files[0];
+
+            if (!file) {
+                alert("请先选择一张图片！");
+                return;
+            }
+
+            try {
+                updateStatus("正在处理图片...");
+                const imageBase64 = await fileToBase64(file);
+
+                const questionText = await callPaddleOCR(imageBase64);
+                console.log(`识别到题目：${questionText.substring(0, 100)}...`);
+
+                const llmCode = await callQwenLLM(questionText);
+                console.log("生成的原始代码：", llmCode);
+                console.log("生成代码完成，正在处理...");
+
+                let codeToExecute = llmCode.trim();
+
+                // 去掉外层的引号
+                if ((codeToExecute.startsWith('"') && codeToExecute.endsWith('"')) ||
+                    (codeToExecute.startsWith("'") && codeToExecute.endsWith("'"))) {
+                    codeToExecute = codeToExecute.slice(1, -1);
+                }
+
+                // 清理代码：移除所有换行符、多余的空格和字符串拼接符
+                codeToExecute = codeToExecute.replace(/\s*\n\s*/g, ''); // 移除换行符
+                codeToExecute = codeToExecute.replace(/\s*\+\s*"/g, ''); // 移除字符串拼接符和引号
+                codeToExecute = codeToExecute.replace(/"\s*\+\s*/g, ''); // 移除字符串拼接符和引号
+
+                console.log("处理后的代码：", codeToExecute);
+
+                const sandbox = {
+                    start,
+                    end,
+                    slider,
+                    expr,
+                    conic,
+                    func,
+                    point,
+                    intersect,
+                    vertex,
+                    midpoint,
+                    line,
+                    line_elem,
+                    ray,
+                    ray_elem,
+                    vector,
+                    vector_elem,
+                    perp,
+                    perp_elem,
+                    midline,
+                    midline_elem,
+                    anglebisector,
+                    anglebisector_elem,
+                    tangent,
+                    tangent_elem,
+                    circle,
+                    circle_elem,
+                    polygon_cmd,
+                    polygon,
+                    angle_cmd,
+                    angle,
+                    Math
+                };
+
+                validateCode(codeToExecute);
+
+                updateStatus("正在执行生成的代码...");
+                const generateFunction = new Function(...Object.keys(sandbox), `return ${codeToExecute}`);
+                const xmlStr = generateFunction(...Object.values(sandbox));
+
+                console.log("生成的XML长度：", xmlStr.length);
+                console.log("XML开头：", xmlStr.substring(0, 500));
+
+                if (!xmlStr || xmlStr.length < 100) {
+                    throw new Error("生成的XML无效或太短");
+                }
+
+                if (!xmlStr.includes('<?xml') || !xmlStr.includes('</geogebra>')) {
+                    throw new Error("生成的XML格式不正确");
+                }
+
+                updateStatus("正在生成GGB文件...");
+                await generateAndDownloadGGB(xmlStr, "AI生成_题目解析");
+
+                updateStatus("GGB文件生成成功！");
+                alert("GGB文件已生成并下载！");
+
+            } catch (error) {
+                updateStatus(`处理失败：${error.message}`);
+                console.error("处理过程出错：", error);
+                alert(`处理失败：${error.message}\n\n建议：检查AI生成的代码格式是否正确。`);
+            }
+        }
+        function generateExample1() {
+            const xmlStr = start() +
+                slider("a", 1, -5, 5) +
+                expr("f", "y = a*x² + 3", "conic") +
+                conic("f") +
+                end();
+            generateAndDownloadGGB(xmlStr, "示例1_滑块二次函数");
+        }
+        function generateExample2() {
+            const xmlStr = start() +
+                slider("a", 1, -5, 5) +
+                expr("f", "y = a*x² + 3", "conic") +
+                conic("f") +
+                expr("eq1", "3x² + 4y² + 5xy = 36", "conic") +
+                conic("eq1", 21, 101, 192) +
+                intersect("f", "eq1", 1, "A") +
+                point("A", 1.2, 4.44) +
+                end();
+            generateAndDownloadGGB(xmlStr, "示例2_函数交点");
+        }
+        function generateExample3() {
+            const xmlStr = start() +
+                point("K", -2, 3) +
+                point("L", 1, 4) +
+                point("M", 3, 1) +
+                point("N", 1, -2) +
+                point("O", -2, -1) +
+                point("B", 0, 0) +
+                point("D", 2, 1) +
+                point("F", 1, 3) +
+                polygon_cmd("K,L,M,N,O", "poly1") +
+                polygon("poly1") +
+                angle_cmd("B", "D", "F", "α") +
+                angle("α", 60, 20) +
+                end();
+            generateAndDownloadGGB(xmlStr, "示例3_多边形角度文本");
+        }
+
+        function generateExample4() {
+            const xmlStr = start() +
+                slider("a", 1, -5, 5) +
+                slider("r", 2, 1, 5, 300, 98) +
+
+                expr("f", "y = a*x² + 3", "conic") +
+                conic("f", 0, 103, 88) +
+                expr("g", "g(x) = x³ - a*x", "function") +
+                func("g", 101, 87, 210) +
+                expr("ell", "x²/9 + y²/4 = 1", "conic") +
+                conic("ell", 21, 101, 192) +
+
+                point("P1", -3, 2, 255, 0, 0) +
+                point("P2", 2, 4, 0, 255, 0) +
+                point("P3", 4, -1, 0, 0, 255) +
+                point("P4", -2, -3, 255, 165, 0) +
+                point("O", 0, 0, 0, 0, 0) +
+
+                intersect("f", "ell", 1, "I1") +
+                point("I1", 1.5, 4.125, 128, 0, 128) +
+                intersect("g", "ell", 2, "I2") +
+                point("I2", -1.8, -1.2, 128, 128, 0) +
+
+                vertex("ell", "V1,V2,V3,V4") +
+                point("V1", 3, 0, 0, 0, 0) +
+                point("V2", -3, 0, 0, 0, 0) +
+                point("V3", 0, 2, 0, 0, 0) +
+                point("V4", 0, -2, 0, 0, 0) +
+
+                line("P1", "P2", "L1") +
+                line_elem("L1") +
+                ray("P2", "P3", "R1") +
+                ray_elem("R1") +
+                vector("P3", "P4", "Vec1") +
+                vector_elem("Vec1") +
+                perp("P1", "L1", "PL1") +
+                perp_elem("PL1") +
+                midline("Segment(P1,P2)", "ML1") +
+                midline_elem("ML1") +
+                anglebisector("O", "P1", "P2", "AB1") +
+                anglebisector_elem("AB1") +
+                tangent("V1", "ell", "T1") +
+                tangent_elem("T1") +
+
+                midpoint("P1", "P2", "M1") +
+                point("M1", -0.5, 3, 0, 0, 0) +
+
+                circle("M1", "r", "C1") +
+                circle_elem("C1") +
+
+                polygon_cmd("V1,V2,P4,P3,I1", "Poly1") +
+                polygon("Poly1", 21, 101, 192, 0.2) +
+                angle_cmd("O", "V1", "V3", "Ang1") +
+                angle("Ang1", 90, 15) +
+
+                end();
+
+            generateAndDownloadGGB(xmlStr, "示例4_全功能复杂综合示例");
+        }
+    </script>
+</body>
+
+</html>
